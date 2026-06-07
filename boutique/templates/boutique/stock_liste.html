@@ -1,0 +1,167 @@
+{% extends 'base.html' %}
+{% block title %}Mouvements stock{% endblock %}
+{% block page_title %}Mouvements de stock{% endblock %}
+
+{% block content %}
+
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+  <div class="flex items-center gap-4 min-w-0">
+    <div class="w-12 h-12 bg-indigo-50 rounded-2xl flex items-center justify-center text-2xl shrink-0">🗃️</div>
+    <div class="min-w-0">
+      <h2 class="text-xl font-bold text-gray-800 truncate">Mouvements de stock</h2>
+      <p class="text-sm text-gray-400 truncate">Traçabilité complète de toutes les entrées et sorties</p>
+    </div>
+  </div>
+  <div class="flex items-center gap-2 w-full sm:w-auto">
+    <a href="?export=csv"
+      class="flex-1 sm:flex-initial flex items-center justify-center gap-2 border border-gray-200 text-gray-600 px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-gray-50 transition-colors whitespace-nowrap">
+      📥 Export CSV
+    </a>
+    <a href="{% url 'stock_entree' %}"
+      class="flex-1 sm:flex-initial flex items-center justify-center gap-2 bg-brand hover:bg-brand-dark text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors shadow-sm shadow-brand/20 whitespace-nowrap">
+      ➕ Entrée de stock
+    </a>
+  </div>
+</div>
+
+<div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-5">
+  <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex items-center gap-3 min-w-0">
+    <div class="w-9 h-9 bg-green-50 rounded-xl flex items-center justify-center text-lg shrink-0">↑</div>
+    <div class="min-w-0">
+      <div class="text-xs text-gray-400 truncate">Entrées</div>
+      <div class="font-bold text-gray-800 truncate">{{ mouvements|length }}</div>
+    </div>
+  </div>
+  <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex items-center gap-3 min-w-0">
+    <div class="w-9 h-9 bg-red-50 rounded-xl flex items-center justify-center text-lg shrink-0">↓</div>
+    <div class="min-w-0">
+      <div class="text-xs text-gray-400 truncate">Sorties vente</div>
+      <div class="font-bold text-gray-800 truncate">—</div>
+    </div>
+  </div>
+  <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex items-center gap-3 min-w-0">
+    <div class="w-9 h-9 bg-blue-50 rounded-xl flex items-center justify-center text-lg shrink-0">↺</div>
+    <div class="min-w-0">
+      <div class="text-xs text-gray-400 truncate">Annulations</div>
+      <div class="font-bold text-gray-800 truncate">—</div>
+    </div>
+  </div>
+  <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex items-center gap-3 min-w-0">
+    <div class="w-9 h-9 bg-orange-50 rounded-xl flex items-center justify-center text-lg shrink-0">≈</div>
+    <div class="min-w-0">
+      <div class="text-xs text-gray-400 truncate">Ajustements</div>
+      <div class="font-bold text-gray-800 truncate">—</div>
+    </div>
+  </div>
+</div>
+
+<div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+
+  <div class="px-5 py-3 border-b border-gray-100 bg-gray-50/40 flex flex-col lg:flex-row gap-2 lg:items-center justify-between">
+    <span class="text-xs text-gray-400 font-medium text-center lg:text-left">
+      {{ mouvements|length }} mouvement{{ mouvements|length|pluralize }} (200 derniers)
+    </span>
+    <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-gray-400">
+      <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-green-400 shrink-0"></span> Entrée</span>
+      <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-red-400 shrink-0"></span> Sortie</span>
+      <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-blue-400 shrink-0"></span> Annulation</span>
+      <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-orange-400 shrink-0"></span> Ajustement</span>
+    </div>
+  </div>
+
+  <div class="overflow-x-auto w-full">
+    <table class="w-full text-sm min-w-[950px]">
+      <thead>
+        <tr class="border-b border-gray-100 text-gray-400 font-semibold text-xs uppercase tracking-wide">
+          <th class="px-5 py-3.5 text-left whitespace-nowrap">Date</th>
+          <th class="px-5 py-3.5 text-left">Produit</th>
+          <th class="px-5 py-3.5 text-left whitespace-nowrap">Type</th>
+          <th class="px-5 py-3.5 text-right whitespace-nowrap">Quantité</th>
+          <th class="px-5 py-3.5 text-right whitespace-nowrap">Avant</th>
+          <th class="px-5 py-3.5 text-center whitespace-nowrap">→</th>
+          <th class="px-5 py-3.5 text-right whitespace-nowrap">Après</th>
+          <th class="px-5 py-3.5 text-left whitespace-nowrap">Utilisateur</th>
+          <th class="px-5 py-3.5 text-left">Note</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-50">
+        {% for mv in mouvements %}
+        <tr class="hover:bg-blue-50/20 transition-colors group">
+
+          <td class="px-5 py-3.5 whitespace-nowrap">
+            <div class="text-xs text-gray-600 font-mono">{{ mv.date|date:"d/m/Y" }}</div>
+            <div class="text-xs text-gray-400">{{ mv.date|date:"H:i" }}</div>
+          </td>
+
+          <td class="px-5 py-3.5">
+            <a href="{% url 'produit_detail' mv.produit.pk %}"
+              class="font-semibold text-brand hover:underline text-sm block max-w-[220px] truncate">
+              {{ mv.produit.nom|truncatechars:30 }}
+            </a>
+            <div class="text-xs text-gray-400 font-mono">{{ mv.produit.code_produit }}</div>
+          </td>
+
+          <td class="px-5 py-3.5 whitespace-nowrap">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border shrink-0
+              {% if mv.type_mouvement == 'ENTREE' %}bg-green-50 text-green-700 border-green-200
+              {% elif mv.type_mouvement == 'SORTIE' %}bg-red-50 text-red-600 border-red-200
+              {% elif mv.type_mouvement == 'ANNULATION' %}bg-blue-50 text-blue-700 border-blue-200
+              {% else %}bg-orange-50 text-orange-700 border-orange-200{% endif %}">
+              {% if mv.type_mouvement == 'ENTREE' %}↑
+              {% elif mv.type_mouvement == 'SORTIE' %}↓
+              {% elif mv.type_mouvement == 'ANNULATION' %}↺
+              {% else %}≈{% endif %}
+              {{ mv.get_type_mouvement_display }}
+            </span>
+          </td>
+
+          <td class="px-5 py-3.5 text-right font-bold font-mono whitespace-nowrap
+            {% if mv.type_mouvement == 'ENTREE' %}text-green-600
+            {% elif mv.type_mouvement == 'SORTIE' %}text-red-500
+            {% else %}text-gray-600{% endif %}">
+            {% if mv.type_mouvement == 'ENTREE' %}+{% elif mv.type_mouvement == 'SORTIE' %}-{% endif %}{{ mv.quantite }}
+          </td>
+
+          <td class="px-5 py-3.5 text-right text-gray-400 font-mono text-sm whitespace-nowrap">{{ mv.stock_avant }}</td>
+
+          <td class="px-5 py-3.5 text-center text-gray-300 text-xs whitespace-nowrap">→</td>
+
+          <td class="px-5 py-3.5 text-right font-bold text-gray-800 font-mono text-sm whitespace-nowrap">{{ mv.stock_apres }}</td>
+
+          <td class="px-5 py-3.5 whitespace-nowrap">
+            {% if mv.utilisateur %}
+            <div class="flex items-center gap-2">
+              <div class="w-6 h-6 rounded-full bg-brand/10 flex items-center justify-center text-xs font-bold text-brand shrink-0">
+                {{ mv.utilisateur.username|first|upper }}
+              </div>
+              <span class="text-xs text-gray-500">{{ mv.utilisateur.username }}</span>
+            </div>
+            {% else %}
+            <span class="text-gray-300 text-xs">—</span>
+            {% endif %}
+          </td>
+
+          <td class="px-5 py-3.5 text-gray-400 text-xs max-w-xs break-words">
+            {{ mv.note|truncatechars:40|default:"—" }}
+          </td>
+
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="9" class="px-5 py-16 text-center">
+            <div class="text-5xl mb-3">🗃️</div>
+            <div class="text-gray-500 font-medium mb-1">Aucun mouvement enregistré</div>
+            <div class="text-gray-400 text-sm mb-4">Les mouvements apparaissent après les ventes et entrées de stock</div>
+            <a href="{% url 'stock_entree' %}"
+              class="inline-flex items-center gap-2 bg-brand text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:bg-brand-dark transition-colors">
+              ➕ Faire une entrée de stock
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

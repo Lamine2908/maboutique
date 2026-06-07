@@ -1,0 +1,179 @@
+{% extends 'base.html' %}
+{% block title %}Produits{% endblock %}
+{% block page_title %}Gestion des produits{% endblock %}
+
+{% block content %}
+
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+  <div class="flex items-center gap-4 min-w-0">
+    <div class="w-12 h-12 bg-brand/10 rounded-2xl flex items-center justify-center text-2xl shrink-0">📦</div>
+    <div class="min-w-0">
+      <h2 class="text-xl font-bold text-gray-800 truncate">Catalogue produits</h2>
+      <p class="text-sm text-gray-400 truncate">Gérez votre inventaire et vos prix</p>
+    </div>
+  </div>
+  <a href="{% url 'produit_creer' %}"
+    class="w-full sm:w-auto flex items-center justify-center gap-2 bg-brand hover:bg-brand-dark text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors shadow-sm shadow-brand/20 whitespace-nowrap">
+    ➕ Nouveau produit
+  </a>
+</div>
+
+<div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 mb-5">
+  <form method="get" class="flex flex-col sm:flex-row flex-wrap gap-3 items-stretch sm:items-center">
+
+    <div class="relative flex-1 min-w-full sm:min-w-[200px]">
+      <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm">🔍</span>
+      <input type="text" name="q" value="{{ q }}"
+        placeholder="Nom ou code produit..."
+        class="w-full pl-9 pr-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-brand transition-colors">
+    </div>
+
+    <select name="categorie"
+      class="w-full sm:w-auto px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-brand transition-colors bg-white sm:min-w-[160px]">
+      <option value="">Toutes catégories</option>
+      {% for cat in categories %}
+      <option value="{{ cat.id }}" {% if categorie_id == cat.id|stringformat:"s" %}selected{% endif %}>
+        {{ cat.nom }}
+      </option>
+      {% endfor %}
+    </select>
+
+    <label class="flex items-center justify-center sm:justify-start gap-2 px-4 py-2.5 border border-gray-200 rounded-xl text-sm cursor-pointer hover:bg-gray-50 transition-colors {% if alerte %}bg-orange-50 border-orange-200 text-orange-700{% else %}text-gray-600{% endif %}">
+      <input type="checkbox" name="alerte" value="1" {% if alerte %}checked{% endif %}
+        class="rounded accent-orange-500">
+      <span class="whitespace-nowrap">⚠️ Stock faible</span>
+    </label>
+
+    <button type="submit"
+      class="w-full sm:w-auto bg-brand text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:bg-brand-dark transition-colors text-center">
+      Filtrer
+    </button>
+
+    {% if q or categorie_id or alerte %}
+    <a href="{% url 'produit_liste' %}"
+      class="w-full sm:w-auto px-4 py-2.5 border border-gray-200 rounded-xl text-sm text-gray-500 hover:bg-gray-50 transition-colors text-center whitespace-nowrap">
+      ✕ Réinitialiser
+    </a>
+    {% endif %}
+
+  </form>
+</div>
+
+<div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+
+  <div class="px-5 py-3 border-b border-gray-100 bg-gray-50/40 flex flex-col sm:flex-row gap-2 sm:items-center justify-between">
+    <span class="text-xs text-gray-400 font-medium text-center sm:text-left">
+      {{ produits|length }} produit{{ produits|length|pluralize }} trouvé{{ produits|length|pluralize }}
+    </span>
+    <div class="flex items-center justify-center gap-2 text-xs text-gray-400 flex-wrap">
+      <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-green-400 inline-block"></span> Stock OK</span>
+      <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-orange-400 inline-block"></span> Stock faible</span>
+    </div>
+  </div>
+
+  <div class="overflow-x-auto w-full">
+    <table class="w-full text-sm min-w-[850px] sm:min-w-full">
+      <thead>
+        <tr class="border-b border-gray-100 text-gray-500 font-semibold text-xs uppercase tracking-wide">
+          <th class="px-5 py-3.5 text-left whitespace-nowrap">Code</th>
+          <th class="px-5 py-3.5 text-left">Produit</th>
+          <th class="px-5 py-3.5 text-left whitespace-nowrap">Catégorie</th>
+          <th class="px-5 py-3.5 text-right whitespace-nowrap">Prix achat</th>
+          <th class="px-5 py-3.5 text-right whitespace-nowrap">Prix vente</th>
+          <th class="px-5 py-3.5 text-right whitespace-nowrap">Marge</th>
+          <th class="px-5 py-3.5 text-center whitespace-nowrap">Stock</th>
+          <th class="px-5 py-3.5 text-center whitespace-nowrap">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-50">
+        {% for produit in produits %}
+        <tr class="hover:bg-blue-50/30 transition-colors group">
+
+          <td class="px-5 py-3.5 whitespace-nowrap">
+            <span class="font-mono text-xs text-gray-400 bg-gray-100 group-hover:bg-white px-2 py-1 rounded-lg transition-colors">
+              {{ produit.code_produit }}
+            </span>
+          </td>
+
+          <td class="px-5 py-3.5 max-w-xs sm:max-w-none">
+            <div class="font-semibold text-gray-800 break-words">{{ produit.nom }}</div>
+            {% if produit.description %}
+            <div class="text-xs text-gray-400 truncate max-w-xs mt-0.5">{{ produit.description|truncatechars:45 }}</div>
+            {% endif %}
+          </td>
+
+          <td class="px-5 py-3.5 whitespace-nowrap">
+            {% if produit.categorie %}
+            <span class="bg-blue-50 text-blue-600 border border-blue-100 px-2.5 py-0.5 rounded-full text-xs font-medium">
+              {{ produit.categorie.nom }}
+            </span>
+            {% else %}
+            <span class="text-gray-300 text-xs">—</span>
+            {% endif %}
+          </td>
+
+          <td class="px-5 py-3.5 text-right whitespace-nowrap">
+            <span class="text-gray-500 text-sm">{{ produit.prix_achat|floatformat:0 }}</span>
+            <span class="text-gray-300 text-xs ml-0.5">FCFA</span>
+          </td>
+
+          <td class="px-5 py-3.5 text-right whitespace-nowrap">
+            <span class="font-bold text-gray-800 text-sm">{{ produit.prix_vente|floatformat:0 }}</span>
+            <span class="text-gray-400 text-xs ml-0.5">FCFA</span>
+          </td>
+
+          <td class="px-5 py-3.5 text-right whitespace-nowrap">
+            <span class="text-green-600 font-semibold text-sm">{{ produit.marge|floatformat:0 }}</span>
+            <span class="text-gray-300 text-xs ml-0.5">FCFA</span>
+          </td>
+
+          <td class="px-5 py-3.5 text-center whitespace-nowrap">
+            {% if produit.stock_faible %}
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-orange-100 text-orange-700 border border-orange-200">
+              ⚠ {{ produit.quantite_stock }}
+            </span>
+            {% else %}
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-green-50 text-green-700 border border-green-100">
+              ✓ {{ produit.quantite_stock }}
+            </span>
+            {% endif %}
+          </td>
+
+          <td class="px-5 py-3.5 text-center whitespace-nowrap">
+            <div class="flex items-center justify-center gap-1 md:opacity-0 group-hover:opacity-100 transition-opacity">
+              <a href="{% url 'produit_detail' produit.pk %}"
+                class="flex items-center gap-1 bg-brand text-white px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-brand-dark transition-colors">
+                👁 Voir
+              </a>
+              <a href="{% url 'produit_modifier' produit.pk %}"
+                class="flex items-center gap-1 border border-gray-200 text-gray-600 px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-gray-50 transition-colors">
+                ✏️ Modifier
+              </a>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="8" class="px-5 py-16 text-center">
+            <div class="text-5xl mb-3">📦</div>
+            <div class="text-gray-500 font-medium mb-1">Aucun produit trouvé</div>
+            <div class="text-gray-400 text-sm mb-4">
+              {% if q or categorie_id or alerte %}
+                Essayez de modifier vos filtres de recherche
+              {% else %}
+                Commencez par créer votre premier produit
+              {% endif %}
+            </div>
+            <a href="{% url 'produit_creer' %}"
+              class="inline-flex items-center gap-2 bg-brand text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:bg-brand-dark transition-colors">
+              ➕ Créer un produit
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

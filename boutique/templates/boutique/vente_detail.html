@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+{% block title %}{{ vente.numero_vente }}{% endblock %}
+{% block page_title %}Vente {{ vente.numero_vente }}{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto lg:mx-0">
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-6 mb-4">
+    
+    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-5">
+      <div class="min-w-0">
+        <div class="text-xl sm:text-2xl font-bold text-gray-800 break-all">{{ vente.numero_vente }}</div>
+        <div class="text-gray-400 text-sm mt-0.5">{{ vente.date|date:"d F Y à H:i" }}</div>
+      </div>
+      <span class="self-start sm:self-auto px-3 py-1 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0
+        {% if vente.statut == 'VALIDEE' %}bg-green-100 text-green-700
+        {% elif vente.statut == 'ANNULEE' %}bg-red-100 text-red-700
+        {% else %}bg-yellow-100 text-yellow-700{% endif %}">
+        {{ vente.get_statut_display }}
+      </span>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6 text-sm border-t border-b border-gray-50 py-4">
+      <div class="min-w-0">
+        <span class="text-gray-400 block text-xs uppercase font-medium tracking-wider mb-0.5">Client</span>
+        <div class="font-medium text-gray-800 truncate">{{ vente.client|default:"Client anonyme" }}</div>
+      </div>
+      <div class="min-w-0">
+        <span class="text-gray-400 block text-xs uppercase font-medium tracking-wider mb-0.5">Vendeur</span>
+        <div class="font-medium text-gray-800 truncate">{{ vente.vendeur.get_full_name|default:vente.vendeur.username }} Business</div>
+      </div>
+      {% if vente.note %}
+      <div class="sm:col-span-2 break-words">
+        <span class="text-gray-400 block text-xs uppercase font-medium tracking-wider mb-0.5">Note</span>
+        <div class="text-gray-600 text-sm bg-gray-50/60 p-3 rounded-xl border border-gray-100 mt-1">{{ vente.note }}</div>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="overflow-x-auto w-full mb-5 -mx-4 px-4 sm:mx-0 sm:px-0">
+      <table class="w-full text-sm min-w-[450px] sm:min-w-0">
+        <thead>
+          <tr class="border-b border-gray-100 text-xs text-gray-500 uppercase tracking-wider">
+            <th class="pb-2 text-left font-semibold">Produit</th>
+            <th class="pb-2 text-right font-semibold whitespace-nowrap">Qté</th>
+            <th class="pb-2 text-right font-semibold whitespace-nowrap">Prix u.</th>
+            <th class="pb-2 text-right font-semibold whitespace-nowrap">Sous-total</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-50">
+          {% for ligne in vente.lignes.all %}
+          <tr class="hover:bg-gray-50/40 transition-colors">
+            <td class="py-3 text-gray-800 font-medium break-words max-w-[180px] sm:max-w-none">{{ ligne.produit.nom }}</td>
+            <td class="py-3 text-right text-gray-600 font-mono">{{ ligne.quantite }}</td>
+            <td class="py-3 text-right text-gray-600 font-mono whitespace-nowrap">{{ ligne.prix_unitaire|floatformat:0 }}</td>
+            <td class="py-3 text-right font-semibold text-gray-800 font-mono whitespace-nowrap">{{ ligne.sous_total|floatformat:0 }} <span class="text-xs text-gray-400 font-normal">FCFA</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr class="border-t-2 border-gray-200">
+            <td colspan="3" class="pt-4 text-right font-bold text-gray-800 text-xs sm:text-sm tracking-wider">TOTAL</td>
+            <td class="pt-4 text-right text-lg sm:text-xl font-bold text-brand font-mono whitespace-nowrap">{{ vente.total|floatformat:0 }} <span class="text-xs sm:text-sm font-bold">FCFA</span></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2 print:hidden">
+      {% if vente.facture %}
+      <a href="{% url 'facture_telecharger' vente.facture.pk %}" target="_blank"
+         class="flex items-center justify-center gap-2 bg-brand text-white px-5 py-3 sm:py-2.5 rounded-xl text-sm font-semibold hover:bg-brand-dark transition-colors shadow-sm shadow-brand/10 text-center">
+        📄 Télécharger facture
+      </a>
+      {% else %}
+      <button onclick="window.print()" 
+              class="flex items-center justify-center gap-2 border border-gray-200 px-5 py-3 sm:py-2.5 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+        🖨️ Imprimer la fiche
+      </button>
+      {% endif %}
+      
+      <a href="{% url 'vente_liste' %}" class="flex items-center justify-center px-5 py-3 sm:py-2.5 border border-gray-200 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors text-center">
+        ← Retour
+      </a>
+      
+      {% if vente.statut == 'VALIDEE' and request.user.is_staff %}
+      <a href="{% url 'vente_annuler' vente.pk %}" 
+         onclick="return confirm('⚠️ Êtes-vous sûr de vouloir annuler définitivement la vente {{ vente.numero_vente }} ? Le stock sera recrédité.');"
+         class="sm:ml-auto flex items-center justify-center px-5 py-3 sm:py-2.5 border border-red-200 rounded-xl text-sm font-medium text-red-600 hover:bg-red-50 transition-colors text-center">
+        ❌ Annuler la vente
+      </a>
+      {% endif %}
+    </div>
+    
+  </div>
+</div>
+{% endblock %}

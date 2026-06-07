@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Connexion — Ma Boutique</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: { extend: { colors: { brand: { DEFAULT: '#1e3a5f', dark: '#152a45' } } } }
+    }
+  </script>
+</head>
+<body class="bg-gray-50 min-h-screen flex items-center justify-center px-4 py-8">
+
+  <div class="w-full max-w-md">
+    
+    <div class="text-center mb-6">
+      <div class="inline-flex items-center justify-center w-16 h-16 bg-brand rounded-2xl shadow-lg shadow-brand/10 mb-4">
+        <span class="text-3xl">🏪</span>
+      </div>
+      <h1 class="text-2xl font-bold text-gray-800">Ma Boutique</h1>
+      <p class="text-gray-500 text-sm mt-1">Connectez-vous à votre espace de gestion</p>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 sm:p-8">
+      
+      {% if form.errors %}
+      <div class="bg-red-50 text-red-700 border border-red-200 rounded-xl px-4 py-3 text-sm mb-5 flex items-start gap-2.5 animate-pulse">
+        <span class="shrink-0 mt-0.5">❌</span>
+        <div class="font-medium">Identifiant ou mot de passe incorrect.</div>
+      </div>
+      {% endif %}
+
+      <form method="post" class="space-y-5">
+        {% csrf_token %}
+        
+        <div>
+          <label for="username" class="block text-sm font-semibold text-gray-700 mb-1.5">Nom d'utilisateur</label>
+          <input type="text" 
+                 id="username"
+                 name="username" 
+                 required
+                 autocomplete="username"
+                 class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-brand transition-all placeholder:text-gray-300" 
+                 placeholder="Votre identifiant" 
+                 autofocus>
+        </div>
+        
+        <div>
+          <label for="password" class="block text-sm font-semibold text-gray-700 mb-1.5">Mot de passe</label>
+          <div class="relative">
+            <input type="password" 
+                   id="password"
+                   name="password" 
+                   required
+                   autocomplete="current-password"
+                   class="w-full pr-12 speakers px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-brand transition-all placeholder:text-gray-300" 
+                   placeholder="••••••••">
+            
+            <button type="button" 
+                    id="togglePassword"
+                    class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-1 text-xs font-medium select-none"
+                    tabindex="-1">
+              👁️
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-1">
+          <label class="flex items-center gap-2 cursor-pointer select-none">
+            <input type="checkbox" 
+                   name="remember_me" 
+                   class="w-4 h-4 rounded border-gray-300 text-brand focus:ring-brand rounded-lg">
+            <span class="text-xs font-medium text-gray-500 hover:text-gray-700 transition-colors">Se souvenir de moi</span>
+          </label>
+        </div>
+
+        <button type="submit" class="w-full bg-brand hover:bg-brand-dark text-white font-bold py-3 px-4 rounded-xl transition-all text-sm shadow-sm shadow-brand/10 active:scale-[0.99]">
+          Se connecter →
+        </button>
+      </form>
+    </div>
+    
+    <p class="text-center text-xs text-gray-400 mt-6">Système de gestion boutique sécurisé</p>
+  </div>
+
+  <script>
+    const passwordInput = document.getElementById('password');
+    const toggleButton = document.getElementById('togglePassword');
+
+    toggleButton.addEventListener('click', () => {
+      const isPassword = passwordInput.type === 'password';
+      passwordInput.type = isPassword ? 'text' : 'password';
+      toggleButton.textContent = isPassword ? '🙈' : '👁️';
+    });
+  </script>
+
+</body>
+</html>

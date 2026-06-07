@@ -1,0 +1,232 @@
+{% extends 'base.html' %}
+{% block title %}{{ titre }}{% endblock %}
+{% block page_title %}{{ titre }}{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto">
+
+  <div class="flex items-center gap-4 mb-6 min-w-0">
+    <div class="w-12 h-12 bg-brand/10 rounded-2xl flex items-center justify-center text-2xl shrink-0">📦</div>
+    <div class="min-w-0">
+      <h2 class="text-xl font-bold text-gray-800 truncate">{{ titre }}</h2>
+      <p class="text-sm text-gray-400 truncate sm:whitespace-normal">Remplissez les informations du produit ci-dessous</p>
+    </div>
+  </div>
+
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+
+    {% if form.errors %}
+    <div class="flex items-start gap-3 bg-red-50 text-red-700 border border-red-200 rounded-2xl px-4 py-3.5 sm:px-5 sm:py-4 text-sm mb-6">
+      <span class="text-lg mt-0.5 shrink-0">❌</span>
+      <div>
+        <div class="font-semibold mb-1">Veuillez corriger les erreurs suivantes :</div>
+        {{ form.non_field_errors }}
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 mb-4 overflow-hidden">
+      <div class="px-4 py-3.5 sm:px-6 sm:py-4 border-b border-gray-100 bg-gray-50/60">
+        <h3 class="text-sm font-semibold text-gray-700 flex items-center gap-2">
+          <span class="w-6 h-6 bg-brand text-white rounded-full flex items-center justify-center text-xs font-bold shrink-0">1</span>
+          Informations générales
+        </h3>
+      </div>
+      <div class="p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-5">
+
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+            {{ form.nom.label }} <span class="text-red-400">*</span>
+          </label>
+          <input type="text" name="{{ form.nom.html_name }}"
+            value="{{ form.nom.value|default:'' }}"
+            placeholder="Ex : Chemise en coton blanc taille M"
+            class="w-full px-4 py-3 border {% if form.nom.errors %}border-red-300 bg-red-50{% else %}border-gray-200{% endif %} rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-brand transition-colors">
+          {% if form.nom.errors %}
+          <p class="text-red-500 text-xs mt-1.5">⚠ {{ form.nom.errors.0 }}</p>
+          {% endif %}
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">{{ form.categorie.label }}</label>
+          <select name="{{ form.categorie.html_name }}"
+            class="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-brand transition-colors bg-white">
+            {% for value, label in form.categorie.field.choices %}
+            <option value="{{ value }}" {% if form.categorie.value|stringformat:"s" == value|stringformat:"s" %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="flex items-center pt-2 sm:pt-0">
+          <div>
+            <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">{{ form.actif.label }}</label>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" name="{{ form.actif.html_name }}" {% if form.actif.value %}checked{% endif %} class="sr-only peer">
+              <div class="w-11 h-6 bg-gray-200 rounded-full peer peer-checked:bg-brand transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5"></div>
+              <span id="toggleLabel" class="ml-3 text-sm text-gray-600 font-medium">{% if form.actif.value %}Actif{% else %}Inactif{% endif %}</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">{{ form.description.label }}</label>
+          <textarea name="{{ form.description.html_name }}" rows="3"
+            placeholder="Description, caractéristiques, matière..."
+            class="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-brand transition-colors resize-none">{{ form.description.value|default:'' }}</textarea>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 mb-4 overflow-hidden">
+      <div class="px-4 py-3.5 sm:px-6 sm:py-4 border-b border-gray-100 bg-gray-50/60">
+        <h3 class="text-sm font-semibold text-gray-700 flex items-center gap-2">
+          <span class="w-6 h-6 bg-brand text-white rounded-full flex items-center justify-center text-xs font-bold shrink-0">2</span>
+          Tarification
+        </h3>
+      </div>
+      <div class="p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-5">
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">{{ form.prix_achat.label }} <span class="text-red-400">*</span></label>
+          <div class="relative">
+            <input type="number" name="{{ form.prix_achat.html_name }}"
+              value="{{ form.prix_achat.value|default:'' }}" id="prixAchat"
+              min="0" step="0.01" placeholder="0"
+              class="w-full pl-4 pr-16 py-3 border {% if form.prix_achat.errors %}border-red-300 bg-red-50{% else %}border-gray-200{% endif %} rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-brand transition-colors">
+            <span class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-gray-400">FCFA</span>
+          </div>
+          {% if form.prix_achat.errors %}<p class="text-red-500 text-xs mt-1.5">⚠ {{ form.prix_achat.errors.0 }}</p>{% endif %}
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">{{ form.prix_vente.label }} <span class="text-red-400">*</span></label>
+          <div class="relative">
+            <input type="number" name="{{ form.prix_vente.html_name }}"
+              value="{{ form.prix_vente.value|default:'' }}" id="prixVente"
+              min="0" step="0.01" placeholder="0"
+              class="w-full pl-4 pr-16 py-3 border {% if form.prix_vente.errors %}border-red-300 bg-red-50{% else %}border-gray-200{% endif %} rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-brand transition-colors">
+            <span class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-gray-400">FCFA</span>
+          </div>
+          {% if form.prix_vente.errors %}<p class="text-red-500 text-xs mt-1.5">⚠ {{ form.prix_vente.errors.0 }}</p>{% endif %}
+        </div>
+
+        <div class="sm:col-span-2">
+          <div class="bg-blue-50 border border-blue-100 rounded-xl px-4 py-3 flex items-center gap-3">
+            <span class="text-lg shrink-0">💡</span>
+            <span class="text-sm text-blue-700 min-w-0 truncate">Marge estimée : <span id="margeAffichee" class="font-bold">—</span></span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 mb-4 overflow-hidden">
+      <div class="px-4 py-3.5 sm:px-6 sm:py-4 border-b border-gray-100 bg-gray-50/60">
+        <h3 class="text-sm font-semibold text-gray-700 flex items-center gap-2">
+          <span class="w-6 h-6 bg-brand text-white rounded-full flex items-center justify-center text-xs font-bold shrink-0">3</span>
+          Gestion du stock
+        </h3>
+      </div>
+      <div class="p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-5">
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">{{ form.quantite_stock.label }}</label>
+          <input type="number" name="{{ form.quantite_stock.html_name }}"
+            value="{{ form.quantite_stock.value|default:'0' }}" min="0" placeholder="0"
+            class="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-brand transition-colors">
+          <p class="text-xs text-gray-400 mt-1.5">Quantité actuellement disponible</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">{{ form.seuil_alerte.label }}</label>
+          <input type="number" name="{{ form.seuil_alerte.html_name }}"
+            value="{{ form.seuil_alerte.value|default:'5' }}" min="0" placeholder="5"
+            class="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-brand transition-colors">
+          <p class="text-xs text-gray-400 mt-1.5">Alerte si le stock passe en dessous</p>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 mb-6 overflow-hidden">
+      <div class="px-4 py-3.5 sm:px-6 sm:py-4 border-b border-gray-100 bg-gray-50/60">
+        <h3 class="text-sm font-semibold text-gray-700 flex items-center gap-2">
+          <span class="w-6 h-6 bg-brand text-white rounded-full flex items-center justify-center text-xs font-bold shrink-0">4</span>
+          Image du produit <span class="text-gray-400 font-normal text-xs ml-1">(optionnel)</span>
+        </h3>
+      </div>
+      <div class="p-4 sm:p-6">
+        <label id="uploadLabel" class="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-200 rounded-xl cursor-pointer hover:border-brand hover:bg-blue-50/30 transition-colors group p-4 text-center">
+          <div class="text-3xl mb-1 group-hover:scale-110 transition-transform">🖼️</div>
+          <div id="uploadText" class="text-sm font-medium text-gray-500 group-hover:text-brand truncate max-w-full">Cliquez pour sélectionner une image</div>
+          <div class="text-xs text-gray-400 mt-0.5">PNG, JPG, WEBP</div>
+          <input type="file" name="{{ form.image.html_name }}" accept="image/*" class="hidden" id="imageInput">
+        </label>
+        {% if produit and produit.image %}
+        <div class="mt-3 flex flex-col sm:flex-row sm:items-center gap-3 text-sm text-gray-500 bg-gray-50 p-2.5 rounded-xl border border-gray-100">
+          <img src="{{ produit.image.url }}" class="w-12 h-12 rounded-lg object-cover border border-gray-200 shrink-0 mx-auto sm:mx-0">
+          <span class="break-all text-center sm:text-left">Image actuelle : <span class="font-medium text-gray-700">{{ produit.image.name }}</span></span>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+      <button type="submit" class="w-full sm:w-auto flex items-center justify-center gap-2 bg-brand hover:bg-brand-dark text-white px-7 py-3 rounded-xl text-sm font-semibold transition-colors shadow-sm order-1 sm:order-none">
+        💾 Enregistrer
+      </button>
+      <a href="{% url 'produit_liste' %}" class="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 border border-gray-200 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors order-2 sm:order-none">
+        ← Annuler
+      </a>
+      {% if produit %}
+      <a href="{% url 'produit_supprimer' produit.pk %}" class="w-full sm:w-auto sm:ml-auto flex items-center justify-center gap-2 px-5 py-3 border border-red-200 rounded-xl text-sm font-medium text-red-500 hover:bg-red-50 transition-colors order-3 sm:order-none">
+        🗑 Désactiver
+      </a>
+      {% endif %}
+    </div>
+
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Calcul de la marge en temps réel
+  const prixAchat = document.getElementById('prixAchat');
+  const prixVente = document.getElementById('prixVente');
+  const margeEl = document.getElementById('margeAffichee');
+
+  function calculerMarge() {
+    const a = parseFloat(prixAchat.value) || 0;
+    const v = parseFloat(prixVente.value) || 0;
+    if (a > 0 || v > 0) {
+      const m = v - a;
+      const pct = a > 0 ? ' (' + ((m / a) * 100).toFixed(1) + '%)' : '';
+      margeEl.textContent = m.toLocaleString('fr') + ' FCFA' + pct;
+      margeEl.className = 'font-bold ' + (m >= 0 ? 'text-green-600' : 'text-red-500');
+    } else {
+      margeEl.textContent = '—';
+      margeEl.className = 'font-bold';
+    }
+  }
+
+  prixAchat?.addEventListener('input', calculerMarge);
+  prixVente?.addEventListener('input', calculerMarge);
+  calculerMarge();
+
+  // Toggle label actif/inactif
+  const toggle = document.querySelector('input[name="actif"]');
+  const toggleLabel = document.getElementById('toggleLabel');
+  toggle?.addEventListener('change', () => {
+    toggleLabel.textContent = toggle.checked ? 'Actif' : 'Inactif';
+  });
+
+  // Aperçu nom du fichier sélectionné
+  document.getElementById('imageInput')?.addEventListener('change', function() {
+    const uploadText = document.getElementById('uploadText');
+    if (this.files[0]) uploadText.textContent = '✅ ' + this.files[0].name;
+  });
+</script>
+{% endblock %}

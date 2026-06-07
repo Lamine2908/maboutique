@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+{% block title %}Nouvelle vente{% endblock %}
+{% block page_title %}Créer une vente{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto py-6">
+
+  <form method="post" id="venteForm" class="space-y-6">
+    {% csrf_token %}
+
+    <section class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
+  <div class="flex items-center gap-2 mb-4">
+    <span class="w-6 h-6 bg-brand/10 text-brand rounded-full flex items-center justify-center text-xs font-bold">1</span>
+    <h3 class="font-bold text-gray-800 text-sm">Informations client</h3>
+  </div>
+  
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div>
+      <label class="block text-[10px] font-bold text-gray-400 uppercase mb-1">Nom du client</label>
+      <input type="text" name="{{ vente_form.client.html_name }}" value="{{ vente_form.client.value|default:'' }}" 
+             class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-brand/20 transition-all">
+    </div>
+    <div>
+      <label class="block text-[10px] font-bold text-gray-400 uppercase mb-1">Téléphone</label>
+      <input type="text" name="{{ vente_form.telephone.html_name }}" value="{{ vente_form.telephone.value|default:'' }}" 
+             placeholder="77 000 00 00"
+             class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-brand/20 transition-all">
+    </div>
+    <div>
+      <label class="block text-[10px] font-bold text-gray-400 uppercase mb-1">Note</label>
+      <input type="text" name="{{ vente_form.note.html_name }}" value="{{ vente_form.note.value|default:'' }}" 
+             class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-brand/20 transition-all">
+    </div>
+  </div>
+</section>
+    <section class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/50">
+        <h3 class="font-bold text-gray-700 flex items-center gap-2">
+          <span class="w-6 h-6 bg-brand text-white rounded-full flex items-center justify-center text-xs">2</span>
+          Détail de la commande
+        </h3>
+        <button type="button" id="addLigne" class="text-brand font-bold text-sm px-4 py-2 hover:bg-brand/10 rounded-lg transition-all">
+          ➕ Ajouter un produit
+        </button>
+      </div>
+
+      {{ formset.management_form }}
+      
+      <div id="lignesContainer" class="p-6 space-y-4">
+        {% for form in formset %}
+          <div class="ligne-vente grid grid-cols-12 gap-4 items-center bg-gray-50 p-4 rounded-xl">
+            {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+            <div class="col-span-12 sm:col-span-5">
+              <select name="{{ form.produit.html_name }}" class="produit-select w-full p-3 border border-gray-200 rounded-lg">
+                {% for value, label in form.produit.field.choices %}
+                <option value="{{ value }}" {% if form.produit.value|stringformat:"s" == value|stringformat:"s" %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-span-4 sm:col-span-2">
+              <input type="number" name="{{ form.quantite.html_name }}" value="{{ form.quantite.value|default:'1' }}" min="1" class="w-full p-3 border border-gray-200 rounded-lg text-center">
+            </div>
+            <div class="col-span-4 sm:col-span-2 text-right text-sm text-gray-500 font-mono"><span class="prix-unitaire">—</span> FCFA</div>
+            <div class="col-span-4 sm:col-span-2 text-right text-sm font-bold text-gray-800"><span class="sous-total">—</span> FCFA</div>
+            <div class="col-span-12 sm:col-span-1 text-right">
+              {% if form.DELETE %}{{ form.DELETE }}{% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="px-6 py-4 bg-gray-50 border-t border-gray-100 text-right">
+        <span class="text-sm text-gray-500 uppercase font-bold mr-4">Total</span>
+        <span id="totalGlobal" class="text-3xl font-black text-brand">0 FCFA</span>
+      </div>
+    </section>
+
+    <div class="flex items-center gap-4">
+      <button type="submit" class="bg-brand text-white px-10 py-4 rounded-2xl font-bold hover:opacity-90 transition-all">
+        Enregistrer la vente
+      </button>
+      <a href="{% url 'vente_liste' %}" class="text-gray-400 font-semibold hover:text-gray-600">Annuler</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const PRODUITS = {{ produits_json|safe }};
+  
+  function formatFCFA(n) { return Math.round(n).toLocaleString('fr') + ' FCFA'; }
+
+  function calculerTotal() {
+    let total = 0;
+    document.querySelectorAll('.ligne-vente').forEach(ligne => {
+      const select = ligne.querySelector('select');
+      const qte = parseInt(ligne.querySelector('input[type="number"]').value) || 0;
+      const stEl = ligne.querySelector('.sous-total');
+      const puEl = ligne.querySelector('.prix-unitaire');
+      const produit = PRODUITS.find(p => p.id == select.value);
+
+      if (produit && qte > 0) {
+        const st = produit.prix_vente * qte;
+        puEl.textContent = formatFCFA(produit.prix_vente);
+        stEl.textContent = formatFCFA(st);
+        total += st;
+      } else {
+        puEl.textContent = '—'; stEl.textContent = '—';
+      }
+    });
+    document.getElementById('totalGlobal').textContent = formatFCFA(total);
+  }
+
+  document.addEventListener('change', calculerTotal);
+  document.addEventListener('input', calculerTotal);
+
+  document.getElementById('addLigne').addEventListener('click', function () {
+    const container = document.getElementById('lignesContainer');
+    const totalForms = document.querySelector('input[name$="-TOTAL_FORMS"]');
+    const prefix = totalForms.name.replace('-TOTAL_FORMS', '');
+    const idx = parseInt(totalForms.value);
+    
+    const newLigne = container.querySelector('.ligne-vente').cloneNode(true);
+    newLigne.innerHTML = newLigne.innerHTML.replace(new RegExp(`${prefix}-0-`, 'g'), `${prefix}-${idx}-`);
+    
+    newLigne.querySelectorAll('input, select').forEach(el => el.value = el.type === 'number' ? 1 : '');
+    container.appendChild(newLigne);
+    totalForms.value = idx + 1;
+    calculerTotal();
+  });
+</script>
+{% endblock %}

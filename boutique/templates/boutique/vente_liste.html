@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+{% block title %}Ventes{% endblock %}
+{% block page_title %}Historique des ventes{% endblock %}
+
+{% block content %}
+<div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-5 mb-5">
+  <form method="get" class="flex flex-col gap-4">
+    
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div class="w-full">
+        <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Du</label>
+        <div class="relative rounded-xl [&>input]:w-full [&>input]:px-3 [&>input]:py-2.5 [&>input]:border [&>input]:border-gray-200 [&>input]:rounded-xl [&>input]:text-sm [&>input]:focus:outline-none [&>input]:focus:ring-2 [&>input]:focus:ring-blue-100 [&>input]:focus:border-brand">
+          {{ form.date_debut }}
+        </div>
+      </div>
+      <div class="w-full">
+        <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Au</label>
+        <div class="relative rounded-xl [&>input]:w-full [&>input]:px-3 [&>input]:py-2.5 [&>input]:border [&>input]:border-gray-200 [&>input]:rounded-xl [&>input]:text-sm [&>input]:focus:outline-none [&>input]:focus:ring-2 [&>input]:focus:ring-blue-100 [&>input]:focus:border-brand">
+          {{ form.date_fin }}
+        </div>
+      </div>
+      <div class="w-full">
+        <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Client</label>
+        <div class="relative rounded-xl [&>select]:w-full [&>select]:px-3 [&>select]:py-2.5 [&>select]:border [&>select]:border-gray-200 [&>select]:rounded-xl [&>select]:text-sm [&>select]:focus:outline-none [&>select]:focus:ring-2 [&>select]:focus:ring-blue-100 [&>select]:focus:border-brand [&>select]:bg-white [&>input]:w-full [&>input]:px-3 [&>input]:py-2.5 [&>input]:border [&>input]:border-gray-200 [&>input]:rounded-xl [&>input]:text-sm">
+          {{ form.client }}
+        </div>
+      </div>
+    </div>
+
+    <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-4 pt-2 border-t border-gray-50">
+      <div class="flex items-center gap-2 w-full sm:w-auto">
+        <button type="submit" class="flex-1 sm:flex-initial flex items-center justify-center gap-2 bg-brand text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-brand-dark transition-colors shadow-sm shadow-brand/10">
+          🔍 Filtrer
+        </button>
+        <a href="{% url 'vente_liste' %}" class="flex-1 sm:flex-initial text-center border border-gray-200 text-gray-600 px-5 py-2.5 rounded-xl text-sm font-medium hover:bg-gray-50 transition-colors">
+          Réinitialiser
+        </a>
+      </div>
+      
+      <div class="bg-gray-50/70 rounded-xl px-4 py-2 flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0 border border-gray-100">
+        <div class="text-xs text-gray-400 font-medium uppercase tracking-wider">Total filtré</div>
+        <div class="text-base sm:text-lg font-bold text-brand font-mono">{{ total_global|floatformat:0 }} <span class="text-xs font-bold">FCFA</span></div>
+      </div>
+    </div>
+
+  </form>
+</div>
+
+<div class="flex justify-end items-center mb-4">
+  <a href="{% url 'vente_creer' %}" class="w-full sm:w-auto flex items-center justify-center gap-2 bg-brand text-white px-5 py-3 sm:py-2.5 rounded-xl text-sm font-bold hover:bg-brand-dark transition-colors shadow-sm shadow-brand/20">
+    🛒 Nouvelle vente
+  </a>
+</div>
+
+<div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+  <div class="overflow-x-auto w-full">
+    <table class="w-full text-sm min-w-[850px]">
+      <thead>
+        <tr class="bg-gray-50/70 border-b border-gray-100 text-gray-400 font-semibold text-xs uppercase tracking-wide">
+          <th class="px-5 py-3.5 text-left whitespace-nowrap">N° Vente</th>
+          <th class="px-5 py-3.5 text-left">Client</th>
+          <th class="px-5 py-3.5 text-left">Vendeur</th>
+          <th class="px-5 py-3.5 text-center whitespace-nowrap">Statut</th>
+          <th class="px-5 py-3.5 text-right whitespace-nowrap">Total</th>
+          <th class="px-5 py-3.5 text-left whitespace-nowrap">Date</th>
+          <th class="px-5 py-3.5 text-center whitespace-nowrap">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-50">
+        {% for vente in ventes %}
+        <tr class="hover:bg-blue-50/10 transition-colors group {% if vente.statut == 'ANNULEE' %}opacity-50 bg-gray-50/40{% endif %}">
+          
+          <td class="px-5 py-3.5 font-mono text-xs text-gray-600 whitespace-nowrap font-semibold">{{ vente.numero_vente }}</td>
+          
+          <td class="px-5 py-3.5 font-medium text-gray-800 max-w-[180px] truncate">
+            {{ vente.client|default:"Client anonyme" }}
+          </td>
+          
+          <td class="px-5 py-3.5 text-gray-500 max-w-[120px] truncate">
+            {{ vente.vendeur.username|default:"—" }}
+          </td>
+          
+          <td class="px-5 py-3.5 text-center whitespace-nowrap">
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold border
+              {% if vente.statut == 'VALIDEE' %}bg-green-50 text-green-700 border-green-100
+              {% elif vente.statut == 'ANNULEE' %}bg-red-50 text-red-700 border-red-100
+              {% else %}bg-yellow-50 text-yellow-700 border-yellow-100{% endif %}">
+              {{ vente.get_statut_display }}
+            </span>
+          </td>
+          
+          <td class="px-5 py-3.5 text-right font-bold text-gray-800 font-mono whitespace-nowrap">
+            {{ vente.total|floatformat:0 }} <span class="text-xs text-gray-400 font-normal">FCFA</span>
+          </td>
+          
+          <td class="px-5 py-3.5 text-gray-500 text-xs whitespace-nowrap">
+            <div class="font-medium text-gray-600">{{ vente.date|date:"d/m/Y" }}</div>
+            <div class="text-gray-400 mt-0.5">{{ vente.date|date:"H:i" }}</div>
+          </td>
+          
+          <td class="px-5 py-3.5 text-center whitespace-nowrap">
+            <div class="flex items-center justify-center gap-3">
+              <a href="{% url 'vente_detail' vente.pk %}" class="bg-gray-50 hover:bg-brand/10 text-brand px-3 py-1.5 rounded-lg text-xs font-bold transition-colors">
+                Voir
+              </a>
+              {% if vente.facture %}
+              <a href="{% url 'facture_telecharger' vente.facture.pk %}" target="_blank" class="border border-gray-200 hover:bg-gray-800 hover:text-white text-gray-500 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all">
+                PDF
+              </a>
+              {% endif %}
+            </div>
+          </td>
+          
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7" class="px-5 py-16 text-center">
+            <div class="text-4xl mb-3">🛒</div>
+            <div class="text-gray-500 font-semibold mb-1">Aucune vente enregistrée</div>
+            <div class="text-gray-400 text-sm mb-4">Modifiez les critères de filtrage ou créez un nouveau ticket.</div>
+            <a href="{% url 'vente_creer' %}" class="inline-flex items-center gap-2 bg-brand text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-brand-dark transition-colors">
+              Créer une vente →
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

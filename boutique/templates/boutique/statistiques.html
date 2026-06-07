@@ -1,0 +1,162 @@
+{% extends 'base.html' %}
+{% block title %}Statistiques{% endblock %}
+{% block page_title %}Analyses & Statistiques{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 mb-7">
+  <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-gray-100">
+    <div class="text-gray-400 text-sm mb-1">Chiffre d'affaires total</div>
+    <div class="text-2xl sm:text-3xl font-bold text-brand break-all">
+      {{ total_ca|floatformat:0 }} <span class="text-xs sm:text-base font-normal text-gray-400 whitespace-nowrap">FCFA</span>
+    </div>
+  </div>
+  <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-gray-100">
+    <div class="text-gray-400 text-sm mb-1">Nombre total de ventes</div>
+    <div class="text-2xl sm:text-3xl font-bold text-gray-800 break-all">{{ total_ventes }}</div>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-6 w-full overflow-hidden">
+    <h2 class="font-semibold text-sm sm:text-base text-gray-800 mb-4">Chiffre d'affaires — 12 derniers mois</h2>
+    <div class="relative w-full">
+      <canvas id="chartCA" height="140"></canvas>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-6 w-full overflow-hidden">
+    <h2 class="font-semibold text-sm sm:text-base text-gray-800 mb-4">Top 10 produits par volume</h2>
+    <div class="relative w-full">
+      <canvas id="chartTop" height="140"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-6 w-full overflow-hidden">
+    <h2 class="font-semibold text-sm sm:text-base text-gray-800 mb-4">Répartition par catégorie (volume vendu)</h2>
+    <div class="relative w-full">
+      <canvas id="chartCat" height="120"></canvas>
+    </div>
+  </div>
+  
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-6">
+    <h2 class="font-semibold text-sm sm:text-base text-gray-800 mb-4">Prévision simple</h2>
+    <div class="text-sm text-gray-500">
+      <p class="mb-3">Basée sur la moyenne des 3 derniers mois.</p>
+      {% with data_ca_list=data_ca %}
+      <div class="space-y-3">
+        <div class="flex justify-between items-center py-2 border-b border-gray-50 min-w-0 gap-2">
+          <span class="truncate">CA moyen/mois</span>
+          <span class="font-bold text-brand whitespace-nowrap" id="moyenneMois">—</span>
+        </div>
+        <div class="flex justify-between items-center py-2 border-b border-gray-50 min-w-0 gap-2">
+          <span class="truncate">Projection mois prochain</span>
+          <span class="font-bold text-green-600 whitespace-nowrap" id="projectionMois">—</span>
+        </div>
+        <div class="flex justify-between items-center py-2 min-w-0 gap-2">
+          <span class="truncate">Projection trimestre</span>
+          <span class="font-bold text-gray-700 whitespace-nowrap" id="projectionTrimestre">—</span>
+        </div>
+      </div>
+      {% endwith %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const dataCA = {{ data_ca|safe }};
+const labelsCA = {{ labels_mois|safe }};
+const labelsTop = {{ labels_top|safe }};
+const dataTop = {{ data_top|safe }};
+const labelsCat = {{ labels_cat|safe }};
+const dataCat = {{ data_cat|safe }};
+
+// Couleurs
+const BLUE = '#1e3a5f';
+const PALETTE = ['#1e3a5f','#2c5282','#3b82f6','#60a5fa','#93c5fd','#bfdbfe','#dbeafe','#1d4ed8','#1e40af','#1e3a8a'];
+
+// CA mensuel
+new Chart(document.getElementById('chartCA'), {
+  type: 'line',
+  data: {
+    labels: labelsCA,
+    datasets: [{
+      label: 'CA (FCFA)',
+      data: dataCA,
+      borderColor: BLUE,
+      backgroundColor: 'rgba(30,58,95,0.08)',
+      fill: true,
+      tension: 0.4,
+      pointBackgroundColor: BLUE,
+      pointRadius: 4,
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { beginAtZero: true, grid: { color: '#f0f0f0' }, ticks: { color: '#9ca3af', font: { size: 10 } } },
+      x: { grid: { display: false }, ticks: { color: '#9ca3af', font: { size: 10 }, maxRotation: 45 } }
+    }
+  }
+});
+
+// Top produits (Horizontal bar : naturellement très lisible sur mobile)
+new Chart(document.getElementById('chartTop'), {
+  type: 'bar',
+  data: {
+    labels: labelsTop,
+    datasets: [{
+      label: 'Quantité vendue',
+      data: dataTop,
+      backgroundColor: PALETTE.slice(0, labelsTop.length),
+      borderRadius: 6,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { beginAtZero: true, grid: { color: '#f0f0f0' }, ticks: { color: '#9ca3af', font: { size: 10 } } },
+      y: { grid: { display: false }, ticks: { color: '#374151', font: { size: 10 } } }
+    }
+  }
+});
+
+// Catégories (Légende dynamique : en bas sur mobile 'bottom', à droite 'right' sur PC pour ne pas écraser l'anneau)
+new Chart(document.getElementById('chartCat'), {
+  type: 'doughnut',
+  data: {
+    labels: labelsCat,
+    datasets: [{ data: dataCat, backgroundColor: PALETTE, borderWidth: 2, borderColor: '#fff' }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { 
+      legend: { 
+        position: window.innerWidth < 640 ? 'bottom' : 'right',
+        labels: { font: { size: 11 }, padding: 12 } 
+      } 
+    }
+  }
+});
+
+// Prévisions simples
+if (dataCA.length >= 3) {
+  const derniers3 = dataCA.slice(-3);
+  const moy = derniers3.reduce((a, b) => a + b, 0) / 3;
+  const fmt = v => Math.round(v).toLocaleString('fr') + ' FCFA';
+  document.getElementById('moyenneMois').textContent = fmt(moy);
+  document.getElementById('projectionMois').textContent = fmt(moy * 1.05); // +5% optimiste
+  document.getElementById('projectionTrimestre').textContent = fmt(moy * 3);
+}
+</script>
+{% endblock %}

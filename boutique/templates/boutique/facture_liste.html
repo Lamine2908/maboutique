@@ -1,0 +1,173 @@
+{% extends 'base.html' %}
+{% block title %}Factures{% endblock %}
+{% block page_title %}Archive des factures{% endblock %}
+
+{% block content %}
+
+<!-- En-tête Adaptatif -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+  <div class="flex items-center gap-4">
+    <div class="w-12 h-12 bg-red-50 rounded-2xl flex items-center justify-center text-2xl shrink-0">📄</div>
+    <div>
+      <h2 class="text-xl font-bold text-gray-800">Archive des factures</h2>
+      <p class="text-sm text-gray-400">Historique permanent — conformité comptable</p>
+    </div>
+  </div>
+  <!-- Compteur total -->
+  <div class="text-left sm:text-right bg-gray-50 sm:bg-transparent p-3 sm:p-0 rounded-xl flex sm:block justify-between items-center">
+    <div class="text-xs text-gray-400 uppercase tracking-wide font-semibold mb-0.5">Total factures</div>
+    <div class="text-2xl font-black text-brand">{{ factures|length }}</div>
+  </div>
+</div>
+
+<!-- Barre de recherche Responsive -->
+<div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 mb-5">
+  <form method="get" class="flex flex-col sm:flex-row gap-3">
+    <div class="relative flex-1">
+      <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm">🔍</span>
+      <input type="text" name="q" value="{{ q }}"
+        placeholder="Rechercher par numéro de facture ou nom client..."
+        class="w-full pl-9 pr-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-brand transition-colors">
+    </div>
+    <div class="flex gap-2 w-full sm:w-auto">
+      <button type="submit"
+        class="w-full sm:w-auto bg-brand hover:bg-brand-dark text-white px-5 py-2.5 rounded-xl text-sm font-medium transition-colors whitespace-nowrap">
+        Rechercher
+      </button>
+      {% if q %}
+      <a href="{% url 'facture_liste' %}"
+        class="w-full sm:w-auto flex items-center justify-center gap-1.5 border border-gray-200 text-gray-500 px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-gray-50 transition-colors whitespace-nowrap">
+        ✕ Effacer
+      </a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+
+<!-- Tableau factures avec défilement horizontal maîtrisé -->
+<div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+
+  <!-- En-tête tableau -->
+  <div class="px-5 py-3 border-b border-gray-100 bg-gray-50/40 flex flex-col sm:flex-row gap-2 sm:items-center justify-between">
+    <span class="text-xs text-gray-400 font-medium">
+      {% if q %}
+        Résultats pour "{{ q }}"
+      {% else %}
+        {{ factures|length }} facture{{ factures|length|pluralize }} archivée{{ factures|length|pluralize }}
+      {% endif %}
+    </span>
+    <div class="flex items-center gap-1.5 text-xs text-gray-400">
+      <span class="w-2 h-2 rounded-full bg-red-400 inline-block shrink-0"></span>
+      Factures non supprimables
+    </div>
+  </div>
+
+  <!-- Conteneur de défilement pour le tableau sur petit écran -->
+  <div class="overflow-x-auto w-full">
+    <table class="w-full text-sm min-w-[600px] sm:min-w-full">
+      <thead>
+        <tr class="border-b border-gray-100 text-gray-400 font-semibold text-xs uppercase tracking-wide">
+          <th class="px-5 py-3.5 text-left whitespace-nowrap">N° Facture</th>
+          <th class="px-5 py-3.5 text-left whitespace-nowrap hidden sm:table-cell">N° Vente</th>
+          <th class="px-5 py-3.5 text-left whitespace-nowrap">Client</th>
+          <th class="px-5 py-3.5 text-left whitespace-nowrap hidden md:table-cell">Vendeur</th>
+          <th class="px-5 py-3.5 text-right whitespace-nowrap">Montant</th>
+          <th class="px-5 py-3.5 text-left whitespace-nowrap">Date émission</th>
+          <th class="px-5 py-3.5 text-center whitespace-nowrap">Télécharger</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-50">
+        {% for facture in factures %}
+        <tr class="hover:bg-blue-50/20 transition-colors group">
+
+          <!-- N° Facture -->
+          <td class="px-5 py-3.5 whitespace-nowrap">
+            <span class="font-mono text-xs font-bold text-brand bg-brand/5 border border-brand/10 px-2.5 py-1 rounded-lg">
+              {{ facture.numero_facture }}
+            </span>
+          </td>
+
+          <!-- N° Vente (Masqué sur mobile) -->
+          <td class="px-5 py-3.5 whitespace-nowrap hidden sm:table-cell">
+            <a href="{% url 'vente_detail' facture.vente.pk %}"
+              class="font-mono text-xs text-gray-400 hover:text-brand transition-colors hover:underline">
+              {{ facture.vente.numero_vente }}
+            </a>
+          </td>
+
+          <!-- Client -->
+          <td class="px-5 py-3.5">
+            <div class="flex items-center gap-2 max-w-[150px] sm:max-w-xs">
+              <div class="w-7 h-7 rounded-full bg-gray-100 flex items-center justify-center text-xs font-bold text-gray-500 shrink-0">
+                {{ facture.vente.client|default:"?"|first|upper }}
+              </div>
+              <span class="font-medium text-gray-800 text-sm truncate">
+                {{ facture.vente.client|default:"Client anonyme" }}
+              </span>
+            </div>
+          </td>
+
+          <!-- Vendeur (Masqué sur tablette et mobile) -->
+          <td class="px-5 py-3.5 text-gray-500 text-sm whitespace-nowrap hidden md:table-cell">
+            {{ facture.vente.vendeur.get_full_name|default:facture.vente.vendeur.username }}
+          </td>
+
+          <!-- Montant -->
+          <td class="px-5 py-3.5 text-right whitespace-nowrap">
+            <span class="font-black text-gray-800 text-sm">{{ facture.montant|floatformat:0 }}</span>
+            <span class="text-gray-400 text-xs ml-0.5">FCFA</span>
+          </td>
+
+          <!-- Date -->
+          <td class="px-5 py-3.5 whitespace-nowrap">
+            <div class="text-sm text-gray-600">{{ facture.date_emission|date:"d/m/Y" }}</div>
+            <div class="text-xs text-gray-400">{{ facture.date_emission|date:"H:i" }}</div>
+          </td>
+
+          <!-- Télécharger PDF -->
+          <td class="px-5 py-3.5 text-center whitespace-nowrap">
+            <a href="{% url 'facture_telecharger' facture.pk %}" target="_blank"
+              class="inline-flex items-center gap-1.5 bg-red-50 hover:bg-red-100 text-red-600 border border-red-100 hover:border-red-200 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">
+              📥 PDF
+            </a>
+          </td>
+
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7" class="px-5 py-16 text-center">
+            <div class="text-5xl mb-3">📄</div>
+            <div class="text-gray-500 font-medium mb-1">Aucune facture disponible</div>
+            <div class="text-gray-400 text-sm mb-4">
+              {% if q %}
+                Aucun résultat pour "{{ q }}"
+              {% else %}
+                Les factures sont générées automatiquement lors des ventes
+              {% endif %}
+            </div>
+            {% if q %}
+            <a href="{% url 'facture_liste' %}"
+              class="inline-flex items-center gap-2 border border-gray-200 text-gray-600 px-5 py-2.5 rounded-xl text-sm font-medium hover:bg-gray-50 transition-colors w-full sm:w-auto justify-center">
+              ✕ Effacer la recherche
+            </a>
+            {% else %}
+            <a href="{% url 'vente_creer' %}"
+              class="inline-flex items-center gap-2 bg-brand text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:bg-brand-dark transition-colors w-full sm:w-auto justify-center">
+              🛒 Créer une vente
+            </a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Note conformité -->
+<div class="mt-4 flex items-center gap-2 text-xs text-gray-400 justify-center text-center px-4">
+  <span>🔒</span>
+  Les factures sont archivées de manière permanente et ne peuvent pas être supprimées — conformité comptable et audit.
+</div>
+
+{% endblock %}

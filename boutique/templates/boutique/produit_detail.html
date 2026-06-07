@@ -1,0 +1,217 @@
+{% extends 'base.html' %}
+{% block title %}{{ produit.nom }}{% endblock %}
+{% block page_title %}Détail produit{% endblock %}
+
+{% block content %}
+
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+  <div class="flex items-center gap-4 min-w-0">
+    <a href="{% url 'produit_liste' %}"
+      class="w-9 h-9 flex items-center justify-center rounded-xl border border-gray-200 text-gray-500 hover:bg-gray-50 transition-colors text-sm shrink-0">
+      ←
+    </a>
+    <div class="min-w-0">
+      <h2 class="text-xl font-bold text-gray-800 truncate">{{ produit.nom }}</h2>
+      <p class="text-sm text-gray-400 font-mono truncate">{{ produit.code_produit }}</p>
+    </div>
+  </div>
+  <div class="flex items-center gap-2 w-full sm:w-auto">
+    <a href="{% url 'stock_entree' %}"
+      class="flex-1 sm:flex-none flex items-center justify-center gap-2 border border-gray-200 text-gray-600 px-4 py-2.5 sm:py-2 rounded-xl text-sm font-medium hover:bg-gray-50 transition-colors whitespace-nowrap">
+      ➕ Entrée stock
+    </a>
+    <a href="{% url 'produit_modifier' produit.pk %}"
+      class="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-brand hover:bg-brand-dark text-white px-4 py-2.5 sm:py-2 rounded-xl text-sm font-semibold transition-colors shadow-sm shadow-brand/20 whitespace-nowrap">
+      ✏️ Modifier
+    </a>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+
+  <div class="lg:col-span-1 space-y-4">
+
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      {% if produit.image %}
+      <img src="{{ produit.image.url }}" alt="{{ produit.nom }}"
+        class="w-full h-48 object-cover">
+      {% else %}
+      <div class="w-full h-48 bg-gradient-to-br from-gray-50 to-gray-100 flex flex-col items-center justify-center gap-2">
+        <span class="text-6xl">📦</span>
+        <span class="text-xs text-gray-400">Aucune image</span>
+      </div>
+      {% endif %}
+
+      <div class="px-4 py-2 border-t border-gray-100 flex items-center justify-between">
+        <span class="text-xs text-gray-400">Statut</span>
+        {% if produit.actif %}
+        <span class="flex items-center gap-1.5 text-xs font-semibold text-green-600">
+          <span class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span> Actif
+        </span>
+        {% else %}
+        <span class="flex items-center gap-1.5 text-xs font-semibold text-gray-400">
+          <span class="w-2 h-2 rounded-full bg-gray-300"></span> Inactif
+        </span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-gray-100 bg-gray-50/60">
+        <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Tarification</h3>
+      </div>
+      <div class="p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-sm text-gray-500">Prix d'achat</span>
+          <span class="text-sm font-medium text-gray-700 whitespace-nowrap">{{ produit.prix_achat|floatformat:0 }} <span class="text-gray-400 text-xs">FCFA</span></span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-sm text-gray-500">Prix de vente</span>
+          <span class="text-sm font-bold text-gray-800 whitespace-nowrap">{{ produit.prix_vente|floatformat:0 }} <span class="text-gray-400 font-normal text-xs">FCFA</span></span>
+        </div>
+        <div class="border-t border-gray-100 pt-3 flex items-center justify-between">
+          <span class="text-sm text-gray-500">Marge unitaire</span>
+          <span class="text-sm font-bold text-green-600 whitespace-nowrap">+{{ produit.marge|floatformat:0 }} <span class="text-green-400 font-normal text-xs">FCFA</span></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-gray-100 bg-gray-50/60">
+        <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Stock</h3>
+      </div>
+      <div class="p-5">
+
+        <div class="text-center mb-4">
+          <div class="text-4xl font-black {% if produit.stock_faible %}text-orange-500{% else %}text-brand{% endif %}">
+            {{ produit.quantite_stock }}
+          </div>
+          <div class="text-xs text-gray-400 mt-0.5">unités disponibles</div>
+        </div>
+
+        {% if produit.seuil_alerte > 0 %}
+        <div class="w-full bg-gray-100 rounded-full h-2 mb-3">
+          {% widthratio produit.quantite_stock produit.seuil_alerte 100 as pct %}
+          <div class="h-2 rounded-full transition-all {% if produit.stock_faible %}bg-orange-400{% else %}bg-green-400{% endif %}"
+            style="width: min({{ pct }}%, 100%)"></div>
+        </div>
+        {% endif %}
+
+        <div class="flex items-center justify-between text-xs">
+          <span class="text-gray-400">Seuil d'alerte</span>
+          <span class="font-semibold text-gray-600">{{ produit.seuil_alerte }} unités</span>
+        </div>
+
+        {% if produit.stock_faible %}
+        <div class="mt-3 flex items-center gap-2 bg-orange-50 border border-orange-200 rounded-xl px-3 py-2 text-xs text-orange-700 font-medium">
+          ⚠️ Stock en dessous du seuil d'alerte
+        </div>
+        {% endif %}
+
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-gray-100 bg-gray-50/60">
+        <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Informations</h3>
+      </div>
+      <div class="p-5 space-y-3">
+        {% if produit.categorie %}
+        <div class="flex items-center justify-between">
+          <span class="text-sm text-gray-500">Catégorie</span>
+          <span class="bg-blue-50 text-blue-600 border border-blue-100 px-2.5 py-0.5 rounded-full text-xs font-medium truncate max-w-[150px]">
+            {{ produit.categorie.nom }}
+          </span>
+        </div>
+        {% endif %}
+        <div class="flex items-center justify-between">
+          <span class="text-sm text-gray-500">Créé le</span>
+          <span class="text-xs text-gray-600 whitespace-nowrap">{{ produit.date_creation|date:"d/m/Y" }}</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-sm text-gray-500">Modifié le</span>
+          <span class="text-xs text-gray-600 whitespace-nowrap">{{ produit.date_modification|date:"d/m/Y H:i" }}</span>
+        </div>
+        {% if produit.description %}
+        <div class="border-t border-gray-100 pt-3">
+          <span class="text-xs text-gray-400 block mb-1">Description</span>
+          <p class="text-sm text-gray-600 leading-relaxed break-words">{{ produit.description }}</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+  </div>
+
+  <div class="lg:col-span-2">
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+
+      <div class="px-6 py-4 border-b border-gray-100 bg-gray-50/60 flex items-center justify-between gap-2">
+        <h3 class="text-sm font-semibold text-gray-700 flex items-center gap-2 min-w-0 truncate">
+          🗃️ <span class="truncate">Historique des mouvements de stock</span>
+        </h3>
+        <span class="text-xs text-gray-400 shrink-0 whitespace-nowrap">{{ mouvements|length }} entrée{{ mouvements|length|pluralize }}</span>
+      </div>
+
+      <div class="overflow-x-auto w-full">
+        <table class="w-full text-sm min-w-[700px] sm:min-w-full">
+          <thead>
+            <tr class="border-b border-gray-100 text-xs text-gray-400 font-semibold uppercase tracking-wide">
+              <th class="px-5 py-3 text-left whitespace-nowrap">Date</th>
+              <th class="px-5 py-3 text-left whitespace-nowrap">Type</th>
+              <th class="px-5 py-3 text-right whitespace-nowrap">Qté</th>
+              <th class="px-5 py-3 text-right whitespace-nowrap">Avant</th>
+              <th class="px-5 py-3 text-center whitespace-nowrap">→</th>
+              <th class="px-5 py-3 text-right whitespace-nowrap">Après</th>
+              <th class="px-5 py-3 text-left whitespace-nowrap">Note</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-50">
+            {% for mv in mouvements %}
+            <tr class="hover:bg-gray-50/60 transition-colors">
+              <td class="px-5 py-3 text-gray-400 text-xs font-mono whitespace-nowrap">{{ mv.date|date:"d/m/Y H:i" }}</td>
+              <td class="px-5 py-3 whitespace-nowrap">
+                <span class="px-2.5 py-1 rounded-full text-xs font-semibold
+                  {% if mv.type_mouvement == 'ENTREE' %}bg-green-100 text-green-700 border border-green-200
+                  {% elif mv.type_mouvement == 'SORTIE' %}bg-red-100 text-red-700 border border-red-200
+                  {% elif mv.type_mouvement == 'ANNULATION' %}bg-blue-100 text-blue-700 border border-blue-200
+                  {% else %}bg-gray-100 text-gray-600 border border-gray-200{% endif %}">
+                  {% if mv.type_mouvement == 'ENTREE' %}↑
+                  {% elif mv.type_mouvement == 'SORTIE' %}↓
+                  {% elif mv.type_mouvement == 'ANNULATION' %}↺
+                  {% else %}≈{% endif %}
+                  {{ mv.get_type_mouvement_display }}
+                </span>
+              </td>
+              <td class="px-5 py-3 text-right font-bold font-mono whitespace-nowrap
+                {% if mv.type_mouvement == 'ENTREE' %}text-green-600
+                {% elif mv.type_mouvement == 'SORTIE' %}text-red-500
+                {% else %}text-gray-600{% endif %}">
+                {% if mv.type_mouvement == 'ENTREE' %}+{% elif mv.type_mouvement == 'SORTIE' %}-{% endif %}{{ mv.quantite }}
+              </td>
+              <td class="px-5 py-3 text-right text-gray-400 text-sm font-mono whitespace-nowrap">{{ mv.stock_avant }}</td>
+              <td class="px-5 py-3 text-center text-gray-300 text-xs whitespace-nowrap">→</td>
+              <td class="px-5 py-3 text-right font-bold text-gray-800 text-sm font-mono whitespace-nowrap">{{ mv.stock_apres }}</td>
+              <td class="px-5 py-3 text-gray-400 text-xs max-w-xs truncate">{{ mv.note|default:"—" }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="7" class="px-5 py-16 text-center">
+                <div class="text-4xl mb-2">📋</div>
+                <div class="text-gray-400 text-sm">Aucun mouvement enregistré</div>
+                <a href="{% url 'stock_entree' %}"
+                  class="mt-3 inline-flex items-center gap-1 text-brand text-sm hover:underline">
+                  ➕ Faire une entrée de stock
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+{% endblock %}
